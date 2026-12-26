@@ -7,6 +7,7 @@
 
 struct Engine {
     struct Voice {
+        Dust dust;
         int key = -1;
         double spark=0, grain=0, detune=0, scatter=0;
         double phase=0, companion=0, freq=0, amp=0, goal=0, pan=0, drift=0;
@@ -31,6 +32,7 @@ struct Engine {
             if(x.key==key){ v=&x; break; }
             if(x.amp+x.goal<v->amp+v->goal) v=&x;
         }
+        if(v->key!=key) v->dust=Dust{};
         v->key=key;
         v->freq=440*std::exp2((key-69)/12.);
         v->goal=.28+.72*velocity;
@@ -56,7 +58,7 @@ struct Engine {
             v.companion+=d*(1+.0028*v.drift+.0016*std::sin(time*.61+4*v.pan));
             if(v.phase>=tau) v.phase-=tau;
             if(v.companion>=tau) v.companion-=tau;
-            scene.voice(v,p,time,noise(),l,r);
+            scene.voice(v,p,time,noise(),d*fs/tau,l,r);
         }
         if(root<1e6) {
             while(root>78) root*=.5;

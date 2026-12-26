@@ -1,12 +1,29 @@
-# Pöly 0.1
+# Pöly 0.2
 
-Pölypilvi. Jokaisella koskettimella on oma lyhyt hiukkasääni ja hitaampi pilvi.
-Cohesion vetää törmäysten säveliä materiaalin määräämään osasävelsarjaan.
-Mass kasvattaa raekestoa, Charge lisää tapahtumia ja Collisions nostaa ne esiin.
-Cloud ja Space säätävät jatkuvaa pohjaa ja tilaa.
+16-ääninen stereoambientsoitin. Valitse editorin yläreunasta Particles, Pölymöly tai Classic.
+Painikkeet lataavat koko asetuksen. Particles-liukusäätimellä voit sekoittaa kahta moottoria
+muita asetuksia muuttamatta. Pitch bend on ±2 puolisävelaskelta.
 
-Material vaihtaa kuutta piirrettä. Tiheys, vaimeneminen, spektrin venytys,
-pilven taso, kohinaimpulssit ja huojunta vaihtuvat pehmeästi. Soinnit ovat kuvitteellisia.
+## Pölymöly
+
+Hiekkapölymyrsky. Suuri varaus synnyttää tiheästi törmäyksiä. Turbulenssi heiluttaa pilveä
+ja heikohko koheesio päästää resonanssit huojumaan. Jos sävel katoaa rahinaan, nosta
+Cohesion- ja Tonality-arvoja. Lisää liikettä nostamalla Charge tai vähennä kirkkautta
+laskemalla Hardness-arvoa.
+
+## Mistä sävel syntyy
+
+Particles-asennossa jokainen nuotti virittää kolme vaimenevaa resonanssia.
+Niitä herättävät suodatettu kohina ja lyhyet satunnaiset törmäykset. Nuotin vapautus
+hajottaa sävelkeskusta, leventää resonansseja ja tuo esiin materiaalin kohinaa.
+Classic käyttää version 0.1 oskillaattoreita ja rakeita. Kaikki äänet syntyvät reaaliajassa.
+
+- Cloud ja Collisions säätävät jatkuvaa virtausta ja yksittäisiä osumia.
+- Cohesion rajaa sävelten vaeltelua ja Tonality kaventaa resonansseja.
+- Mass pidentää törmäysääniä. Charge lisää niiden määrää.
+- Size vaikuttaa rakeiden tiheyteen, kestoon ja väriin. Hardness korostaa teräviä osumia.
+- Turbulence liikuttaa ääniä stereokuvassa ja muuttaa törmäystiheyttä.
+- Bloom säätää nousua ja jälkisointia. Space tuo mukaan heijastuksia.
 
 | Numero | Material | Luonne |
 |---|---|---|
@@ -19,15 +36,15 @@ pilven taso, kohinaimpulssit ja huojunta vaihtuvat pehmeästi. Soinnit ovat kuvi
 | 6 | Ash | Matala rahina |
 | 7 | Stardust | Korkea, pitkään soiva tähtipöly |
 
-Viimeinen renderöintiargumentti on materiaalin numero 0–7.
-Metallipölyn vertailuasetus on 0.83 0.77 0.45 0.58 0.68 0.76 0.81 5.
+| 8 | Snow | Ilmava lumipöly |
+| 9 | Sawdust | Ontot, lyhyet puuäänet |
+| 10 | Flour | Pehmeä matala jauhopöly |
+| 11 | Magnetic | Vaihtuvat harmoniset resonanssit |
 
-16-ääninen stereo, velocity ja pitch bend ±2 puolisävelaskelta. Kaikki äänet syntyvät synteesillä.
-Ympäristön kello käy myös koskettimien ollessa vapaina. Bloom säätää nousua ja jälkisointia.
-
-Säätimet järjestyksessä (liukusäätimet 0–1)
-
-Cloud, Cohesion, Mass, Charge, Bloom, Collisions, Space, Material
+Aiemman version tallennettu tila ladataan Classic-tilaan alkuperäisellä materiaalilla.
+Material-valikko laajeni kahdeksasta kahteentoista. Tarkista vanhat DAW-automaatiot,
+jos isäntä tallentaa valinnan normalisoituna. Classicissa vaihtoehdot 8–11 kiertävät
+vanhan pankin alkuun. Uudet materiaalit kuuluvat Particles-moottorilla.
 
 ## Kääntäminen
 
@@ -38,16 +55,21 @@ Windowsissa Visual Studio 2022 ja Desktop development with C++.
     cmake --build build --config Release
 
 VST3 ja Standalone löytyvät build/Poly_artefacts/Release-kansiosta.
-Ensiversiossa on JUCE-vakioeditori. Standalone tarvitsee MIDI-syötteen.
+Standalone tarvitsee MIDI-syötteen.
 
 ## Kuuntelutesti
 
 Riippumaton renderöijä soittaa yhtä sointua 33 sekuntia ja jättää 12 sekuntia hännälle.
-Valinnaiset argumentit ovat säätimien järjestyksessä.
+Numeeristen argumenttien järjestys on Cloud, Cohesion, Mass, Charge, Bloom, Collisions,
+Space, Material (0–11), Particles, Tonality, Hardness, Size, Turbulence. Muut arvot ovat välillä 0–1.
+
+Käytä argumenttia polymoly, classic tai demo 0–11 kuuntelukokeeseen.
+Ensimmäiset 12 sekuntia ovat yksittäisiä säveliä, sitten neljä kuuden sekunnin sointua.
+Viimeiset yhdeksän sekuntia jäävät jälkisoinnille.
 Esimerkki Bashissa tai Windowsin cmd:ssä valmiilla render-ohjelmalla.
 
     g++ -O3 -std=c++20 render.cpp -o render
-    ./render | ffmpeg -f f32le -ar 48000 -ac 2 -i - -b:a 320k demo.mp3
+    ./render polymoly | ffmpeg -f f32le -ar 48000 -ac 2 -i - -b:a 320k demo.mp3
 
 Testi tarkistaa hiljaisuuden, äänten kierrätyksen, lähtötason ja lyhyen hännän kolmella näytetaajuudella.
 

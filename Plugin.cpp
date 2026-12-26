@@ -3,12 +3,13 @@
 
 class Instrument final : public juce::AudioProcessor {
     Engine engine;
+    std::atomic<int> program{0};
     std::array<juce::RangedAudioParameter*,Scene::count> controls{};
 public:
     Instrument():AudioProcessor(BusesProperties().withOutput("Out",juce::AudioChannelSet::stereo(),true)) {
         for(int i=0;i<Scene::count;i++) {
             if(i==7) controls[i]=new juce::AudioParameterChoice(juce::ParameterID{"Material",1},
-                "Material",juce::StringArray{"House dust","Asbestos","Radioactive","Sand","Pollen","Metal","Ash","Stardust"},0);
+                "Material",juce::StringArray{"House dust","Asbestos","Radioactive","Sand","Pollen","Metal","Ash","Stardust","Snow","Sawdust","Flour","Magnetic"},0);
             else controls[i]=new juce::AudioParameterFloat(juce::ParameterID{Scene::names[i],1},
                 Scene::names[i],0.f,1.f,float(Scene::defaults[i]));
             addParameter(controls[i]);
@@ -46,20 +47,58 @@ public:
     bool isMidiEffect() const override {return false;}
     double getTailLengthSeconds() const override {return 26;}
     bool hasEditor() const override {return true;}
-    juce::AudioProcessorEditor* createEditor() override {return new juce::GenericAudioProcessorEditor(*this);}
-    int getNumPrograms() override {return 1;}
-    int getCurrentProgram() override {return 0;}
-    void setCurrentProgram(int) override {}
-    const juce::String getProgramName(int) override {return {};}
+    struct Editor final : juce::AudioProcessorEditor {
+        juce::GenericAudioProcessorEditor sliders;
+        juce::TextButton soft{"Particles"},storm,old{"Classic"};
+        explicit Editor(Instrument& synth):AudioProcessorEditor(synth),sliders(synth) {
+            storm.setButtonText(synth.getProgramName(1));
+            int i=0;
+            for(auto* b:{&soft,&storm,&old}) {
+                addAndMakeVisible(*b);
+                b->onClick=[&synth,i]{synth.setCurrentProgram(i);};
+                ++i;
+            }
+            addAndMakeVisible(sliders);
+            setSize(std::max(410,sliders.getWidth()),sliders.getHeight()+42);
+        }
+        void resized() override {
+            auto area=getLocalBounds();
+            auto bar=area.removeFromTop(42).reduced(5);
+            int w=bar.getWidth()/3;
+            soft.setBounds(bar.removeFromLeft(w).reduced(2));
+            storm.setBounds(bar.removeFromLeft(w).reduced(2));
+            old.setBounds(bar.reduced(2));
+            sliders.setBounds(area);
+        }
+    };
+    juce::AudioProcessorEditor* createEditor() override {return new Editor(*this);}
+    int getNumPrograms() override {return 3;}
+    int getCurrentProgram() override {return program.load();}
+    void setCurrentProgram(int which) override {
+        if(which<0 || which>2) return;
+        program=which;
+        auto& preset=which==1?Scene::moly:which==2?Scene::classic:Scene::defaults;
+        for(int i=0;i<Scene::count;i++) controls[i]->setValueNotifyingHost(float(preset[i]));
+    }
+    const juce::String getProgramName(int i) override {
+        if(i==1) return juce::String::fromUTF8("P\303\266lym\303\266ly");
+        return i==2?"Classic":"Particles";
+    }
     void changeProgramName(int,const juce::String&) override {}
     void getStateInformation(juce::MemoryBlock& block) override {
         juce::MemoryOutputStream stream(block,false);
         for(auto* c:controls) stream.writeFloat(c->getValue());
+        stream.writeInt(program.load());
     }
     void setStateInformation(const void* data,int bytes) override {
-        if(bytes!=4*Scene::count) return;
+        if(bytes!=32 && bytes!=4*(Scene::count+1)) return;
         juce::MemoryInputStream stream(data,size_t(bytes),false);
-        for(auto* c:controls) c->setValueNotifyingHost(stream.readFloat());
+        for(int i=0;i<Scene::count;i++) {
+            float x=bytes==32 && i>=8 ? float(Scene::classic[i]) : stream.readFloat();
+            if(bytes==32 && i==7) x=std::round(x*7.f)/11.f;
+            controls[i]->setValueNotifyingHost(x);
+        }
+        program=bytes==32?2:juce::jlimit(0,2,stream.readInt());
     }
 };
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter(){return new Instrument;}

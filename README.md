@@ -1,4 +1,4 @@
-# Pöly 0.3.0
+# Pöly 0.3.1
 
 16-ääninen stereoambientsoitin. Valitse editorin yläreunasta Particles, Pölymöly tai Classic.
 Painikkeet lataavat koko asetuksen. Particles-säätimellä voit sekoittaa kahta moottoria
@@ -76,10 +76,12 @@ Testi tarkistaa hiljaisuuden, äänten kierrätyksen, lähtötason ja lyhyen hä
     g++ -O3 -std=c++20 test.cpp -o test-engine
     ./test-engine
 
-## Käyttöliittymä 0.3.0
+## Käyttöliittymä 0.3.1
 
 Pölyn Original-näkymässä on kolme tuttua ohjelmapainiketta. Pilven pisteiden määrä seuraa Cloud-säädintä ja hajonta Turbulence-säädintä. Standardinäkymässä samat ohjelmat löytyvät valikosta.
 
-Yläpalkissa on kuusi standarditeemaa ja 75–200 % zoomaus. Set default tallentaa yhteisen teeman ja koon. Default seuraa yhteistä valintaa seuraavalla avauskerralla. Ulkoasu on käyttäjäkohtainen. Äänipresetit ja automaatiot eivät sisällä teemaa.
+Yläpalkissa on kuusi standarditeemaa ja 75–200 % zoomaus. Set default tallentaa yhteisen teeman ja koon. Default seuraa yhteistä valintaa seuraavalla avauskerralla. Teema ja koko valitaan erikseen, ja kokovalikko näyttää todellisen koon. Ulkoasu on käyttäjäkohtainen. Äänipresetit ja automaatiot eivät sisällä teemaa.
+
+**Uutta 0.3.1:ssä:** julkaisijan näkyvä nimi on Attic Workshop (ennen Vuohi). Pluginin tunniste ei muuttunut, joten vanhat projektit löytävät sen. Aiemmin valittu teema luetaan vanhasta asetuskansiosta. Yhteisestä kehyksestä tulivat näkyvä kytkin vaaleissa teemoissa, isännän mukana vaihtuva ohjelmavalikko, teemaa seuraavat työkaluvihjeet ja nollasta alkava kaari kaksisuuntaisissa säätimissä.
 
 CMake hakee myös [UI-kirjaston](https://github.com/s2000591/kirjasto/blob/main/docs/PluginUI.md) lukitun version. Paikallinen kokeilu onnistuu lisäämällä konfigurointiin `-DFETCHCONTENT_SOURCE_DIR_KIRJASTO=C:/dev/kirjasto`. Pelkkä renderöijä toimii edelleen ilman JUCEa ja käyttöliittymää (`-DBUILD_PLUGIN=OFF`).

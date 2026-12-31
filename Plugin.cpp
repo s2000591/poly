@@ -1,5 +1,6 @@
 #include <JuceHeader.h>
 #include "Engine.h"
+#include "ui/PluginSurface.h"
 
 class Instrument final : public juce::AudioProcessor {
     Engine engine;
@@ -47,31 +48,64 @@ public:
     bool isMidiEffect() const override {return false;}
     double getTailLengthSeconds() const override {return 26;}
     bool hasEditor() const override {return true;}
-    struct Editor final : juce::AudioProcessorEditor {
-        juce::GenericAudioProcessorEditor sliders;
+    // The host owns one PluginSurface. This child owns only Pöly's artwork
+    // and controls. The 13 host parameters and program numbers stay unchanged.
+    struct CloudPanel final:juce::Component,private juce::Timer {
+        Instrument& synth;
+        kh::ui::KitLook ink;
+        kh::ui::ParameterPanel panel;
         juce::TextButton soft{"Particles"},storm,old{"Classic"};
-        explicit Editor(Instrument& synth):AudioProcessorEditor(synth),sliders(synth) {
+        int selected=-1;
+        float density=-1,spread=-1;
+        explicit CloudPanel(Instrument& source):synth(source),panel(synth,ink){
+            ink.apply(0);
+            ink.s.background=0xff171625;ink.s.panel=0xff27263a;ink.s.accent=0xffffc08c;
+            ink.setColour(juce::Slider::textBoxTextColourId,juce::Colour(ink.s.accent));
+            setLookAndFeel(&ink);
             storm.setButtonText(synth.getProgramName(1));
             int i=0;
-            for(auto* b:{&soft,&storm,&old}) {
+            for(auto* b:{&soft,&storm,&old}){
                 addAndMakeVisible(*b);
-                b->onClick=[&synth,i]{synth.setCurrentProgram(i);};
+                b->setColour(juce::TextButton::buttonOnColourId,juce::Colour(0xff82472f));
+                b->setColour(juce::TextButton::textColourOnId,juce::Colours::white);
+                b->onClick=[this,i]{synth.setCurrentProgram(i);timerCallback();};
                 ++i;
             }
-            addAndMakeVisible(sliders);
-            setSize(std::max(410,sliders.getWidth()),sliders.getHeight()+42);
+            addAndMakeVisible(panel);
+            setSize(794,96+panel.heightNeeded());timerCallback();startTimerHz(12);
         }
-        void resized() override {
-            auto area=getLocalBounds();
-            auto bar=area.removeFromTop(42).reduced(5);
-            int w=bar.getWidth()/3;
-            soft.setBounds(bar.removeFromLeft(w).reduced(2));
-            storm.setBounds(bar.removeFromLeft(w).reduced(2));
-            old.setBounds(bar.reduced(2));
-            sliders.setBounds(area);
+        ~CloudPanel()override{stopTimer();setLookAndFeel(nullptr);}
+        void timerCallback()override{
+            if(!isVisible())return;
+            int next=synth.getCurrentProgram();
+            auto a=synth.controls[0]->getValue(),b=synth.controls[12]->getValue();
+            if(selected==next&&density==a&&spread==b)return;
+            selected=next;density=a;spread=b;
+            int i=0;
+            for(auto* button:{&soft,&storm,&old})button->setToggleState(i++==selected,juce::dontSendNotification);
+            repaint(0,0,getWidth(),88);
+        }
+        void paint(juce::Graphics& g)override{
+            g.fillAll(juce::Colour(ink.s.background));
+            juce::Random random(117);
+            for(int i=0;i<35+int(density*210);++i){
+                float x=random.nextFloat(),y=(random.nextFloat()-0.5f)*(12+spread*54);
+                float size=1+random.nextFloat()*2;
+                g.setColour(juce::Colour(0xffffc08c).withAlpha(0.2f+random.nextFloat()*0.8f));
+                g.fillEllipse(24+740*x,39+y+7*std::sin(x*14),size,size);
+            }
+        }
+        void resized()override{
+            int x=18;
+            for(auto* button:{&soft,&storm,&old}){
+                button->setBounds(x,50,128,32);x+=134;
+            }
+            panel.setBounds(10,88,getWidth()-20,panel.heightNeeded());
         }
     };
-    juce::AudioProcessorEditor* createEditor() override {return new Editor(*this);}
+    juce::AudioProcessorEditor* createEditor()override{
+        return new kh::ui::PluginSurface(*this,"vuohi.poly",[this]{return std::make_unique<CloudPanel>(*this);});
+    }
     int getNumPrograms() override {return 3;}
     int getCurrentProgram() override {return program.load();}
     void setCurrentProgram(int which) override {

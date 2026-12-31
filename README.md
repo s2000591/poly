@@ -1,5 +1,7 @@
 # Pöly 0.3.1
 
+DAW:n valmistajaluettelossa plugin löytyy nimellä **Attic Workshop**. Aiempi asetustunnus säilyy.
+
 16-ääninen stereoambientsoitin. Valitse editorin yläreunasta Particles, Pölymöly tai Classic.
 Painikkeet lataavat koko asetuksen. Particles-säätimellä voit sekoittaa kahta moottoria
 muita asetuksia muuttamatta. Pitch bend on ±2 puolisävelaskelta.
